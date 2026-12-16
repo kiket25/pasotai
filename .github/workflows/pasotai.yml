@@ -1,0 +1,45 @@
+name: PasoTAI
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descomprimir
+        run: unzip -o pasotai-android.zip -d .
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Compilar APK
+        run: |
+          mkdir -p pasotai/android/app/src/main/assets/www
+          cp -r pasotai/web/. pasotai/android/app/src/main/assets/www/
+          cd pasotai/android && gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/PasoTAI.apk"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: PasoTAI 1.0.${{ github.run_number }}
+          files: PasoTAI.apk
+      - uses: actions/configure-pages@v5
+        continue-on-error: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pasotai/web
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
